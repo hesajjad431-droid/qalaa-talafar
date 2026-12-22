@@ -1,1 +1,52 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Prepare Capacitor WebView project
+        run: |
+          mkdir -p capacitor-app/www
+          HTML_FILE=$(ls *.html | head -n 1)
+          cp "$HTML_FILE" capacitor-app/www/index.html
+          cd capacitor-app
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npx cap init "Qalaa Tal Afar Portal" "iq.edu.qalaat.boys" --web-dir=www
+          npx cap add android
+          npx cap copy android
+
+      - name: Build Debug APK
+        run: |
+          cd capacitor-app/android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: qalaa-talafar-portal-apk
+          path: capacitor-app/android/app/build/outputs/apk/debug/app-debug.apk
 
